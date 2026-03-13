@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tungsten Media — The Architect</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400;1,600&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap');
+</style>
+<style>
+:root{--ink:#141B21;--gold:#F7CE00;--blue:#2869F7;--cream:#F5F0E8;--parchment:#EDE8DE;--stone:#C3C3BD;--dust:#9A9890;--white:#FDFCF9;--rule:rgba(20,27,33,0.1)}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--ink);overflow-x:hidden;cursor:auto}
+
+/* CURSOR */
+.cur,.cur-ring,.cur-lbl{display:none}
+
+/* BANNER */
+.banner{background:var(--ink);padding:10px 32px;display:flex;align-items:center;justify-content:space-between;position:relative;z-index:300}
+.banner p{font-size:10px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.4)}
+.banner strong{color:var(--gold)}
+
+/* SPLIT LAYOUT */
+.site-wrap{display:grid;grid-template-columns:300px 1fr;min-height:100vh}
+
+/* SPINE */
+.spine{position:sticky;top:0;height:100vh;background:var(--ink);display:flex;flex-direction:column;justify-content:space-between;padding:48px 40px;overflow:hidden;z-index:50}
+.spine::before{content:'';position:absolute;inset:0;background-image:repeating-linear-gradient(0deg,transparent,transparent 39px,rgba(255,255,255,.022) 39px,rgba(255,255,255,.022) 40px);pointer-events:none}
+.spine-wm{position:absolute;bottom:-20px;left:-10px;font-family:'Cormorant Garamond',serif;font-weight:700;font-size:160px;color:rgba(255,255,255,.028);line-height:1;letter-spacing:-.04em;writing-mode:vertical-rl;pointer-events:none;user-select:none}
+.spine-logo{font-family:'DM Sans',sans-serif;font-weight:600;font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:var(--white);text-decoration:none;display:block;margin-bottom:6px}
+.spine-line{width:32px;height:1px;background:var(--gold);margin-bottom:36px;transition:width .4s}
+.spine:hover .spine-line{width:60px}
+/* Live clock */
+.spine-clock{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:300;color:rgba(255,255,255,.12);letter-spacing:.04em;margin-bottom:8px;line-height:1}
+.spine-clock-label{font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.15);margin-bottom:32px}
+.spine-nav{list-style:none;display:flex;flex-direction:column;gap:4px}
+.spine-nav a{font-size:11px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.28);text-decoration:none;padding:9px 0;display:flex;align-items:center;gap:12px;transition:color .3s,gap .3s;border-bottom:1px solid rgba(255,255,255,.045)}
+.spine-nav a::before{content:'';width:0;height:1px;background:var(--gold);transition:width .3s;flex-shrink:0}
+.spine-nav a:hover{color:var(--white);gap:16px}
+.spine-nav a:hover::before{width:20px}
+.spine-prog{position:absolute;right:20px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px}
+.prog-dot{width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.14);transition:all .35s;cursor:pointer}
+.prog-dot.active{background:var(--gold);height:22px;border-radius:2px}
+.spine-cta{display:inline-block;background:var(--gold);color:var(--ink);font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;padding:14px 20px;text-decoration:none;transition:background .3s,transform .2s;margin-bottom:28px}
+.spine-cta:hover{background:#e8be00;transform:translateX(4px)}
+.spine-contact{font-size:11px;color:rgba(255,255,255,.22);line-height:1.9;letter-spacing:.04em}
+.spine-contact a{color:rgba(255,255,255,.38);text-decoration:none;transition:color .2s}
+.spine-contact a:hover{color:var(--white)}
+
+/* SCROLL BODY */
+.scroll-body{position:relative}
+
+/* shared */
+/* shared typography */
+.pe{font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--blue);margin-bottom:20px}
+.pt{font-family:'Cormorant Garamond',serif;font-weight:300;font-size:clamp(40px,4.5vw,64px);line-height:1.05;letter-spacing:-.03em;color:var(--ink)}
+.pt em{font-style:italic;color:var(--dust)}
+.pd{font-size:15px;line-height:1.8;color:var(--dust);font-family:'Cormorant Garamond',serif;font-style:italic}
+/* buttons — gold owns primary CTAs */
+.btn-ink{background:var(--ink);color:var(--white);font-family:'DM Sans',sans-serif;font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;padding:16px 32px;text-decoration:none;transition:all .3s;position:relative;overflow:hidden;display:inline-block}
+.btn-ink::after{content:'';position:absolute;bottom:0;left:0;width:0;height:2px;background:var(--gold);transition:width .4s}
+.btn-ink:hover::after{width:100%}
+.btn-tl{font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--dust);text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:gap .3s,color .3s}
+.btn-tl:hover{gap:14px;color:var(--ink)}
+.reveal{opacity:1;transform:translateY(0);transition:opacity .9s ease,transform .9s ease}
+.reveal.visible{opacity:1;transform:translateY(0)}
+.d1{transition-delay:.12s}.d2{transition-delay:.24s}.d3{transition-delay:.36s}
+
+/* ═══ S1 HERO — BREATHING GRADIENT ═══ */
+.panel-hero{min-height:100vh;background:var(--ink);display:grid;grid-template-rows:auto 1fr auto;padding:0;position:relative;overflow:hidden;border-bottom:1px solid rgba(255,255,255,.06)}
+
+/* Breathing gradient animation */
+.hero-breath{position:absolute;inset:0;pointer-events:none}
+.hero-breath::before{
+  content:'';position:absolute;
+  top:-30%;left:-20%;
+  width:80%;height:80%;
+  border-radius:50%;
+  background:radial-gradient(ellipse,rgba(247,206,0,.07) 0%,transparent 65%);
+  animation:breathe 7s ease-in-out infinite;
+}
+.hero-breath::after{
+  content:'';position:absolute;
+  bottom:-20%;right:-10%;
+  width:70%;height:70%;
+  border-radius:50%;
+  background:radial-gradient(ellipse,rgba(40,105,247,.05) 0%,transparent 65%);
+  animation:breathe 9s ease-in-out infinite reverse;
+}
+@keyframes breathe{
+  0%,100%{transform:scale(1);opacity:.7}
+  50%{transform:scale(1.18);opacity:1}
+}
+
+/* Top bar */
+.hero-topbar{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:28px 80px;border-bottom:1px solid rgba(255,255,255,.06)}
+.hero-topbar::after{content:'';position:absolute;bottom:-2px;left:80px;width:48px;height:2px;background:var(--gold)}
+.hero-tb-logo{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.55);font-weight:600}
+.hero-tb-geo{display:flex;align-items:center;gap:10px;font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.22)}
+.hero-tb-pip{width:3px;height:3px;border-radius:50%;background:var(--gold);opacity:.6}
+.hero-tb-status{display:flex;align-items:center;gap:8px;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:rgba(40,105,247,.7)}
+.hero-tb-dot{width:6px;height:6px;border-radius:50%;background:#3ecf6b;animation:pulse-dot 2s ease infinite}
+@keyframes pulse-dot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+
+/* Main content — centred, single column, generous space */
+.hero-main{
+  position:relative;z-index:2;
+  display:flex;flex-direction:column;justify-content:center;
+  padding:80px 80px 60px;
+  max-width:900px;
+}
+.hero-overline{
+  font-size:9px;font-weight:600;letter-spacing:.32em;text-transform:uppercase;
+  color:rgba(40,105,247,.6);margin-bottom:36px;
+  display:flex;align-items:center;gap:12px;
+  opacity:0;animation:riseIn .8s ease .2s forwards
+}
+.hero-overline-dot{width:4px;height:4px;border-radius:50%;background:var(--gold);flex-shrink:0}
+.hero-headline{
+  font-family:'Cormorant Garamond',serif;
+  font-weight:300;
+  font-size:clamp(52px,6vw,96px);
+  line-height:1;
+  letter-spacing:-.03em;
+  color:var(--white);
+  margin-bottom:40px;
+  opacity:0;animation:riseIn 1s ease .3s forwards
+}
+.hero-headline em{font-style:italic;color:rgba(255,255,255,.45)}
+.hero-headline .h-gold{color:var(--gold)}
+.hero-sub{
+  font-family:'Cormorant Garamond',serif;
+  font-size:20px;font-style:italic;line-height:1.7;
+  color:rgba(255,255,255,.42);
+  max-width:640px;
+  margin-bottom:52px;
+  opacity:0;animation:riseIn .9s ease .5s forwards
+}
+.hero-sub strong{font-style:normal;color:rgba(255,255,255,.65)}
+.hero-cta-row{
+  display:flex;align-items:center;gap:20px;
+  opacity:0;animation:riseIn .8s ease .65s forwards
+}
+.btn-gold-hero{
+  background:var(--gold);color:var(--ink);
+  font-family:'DM Sans',sans-serif;
+  font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;
+  padding:17px 36px;text-decoration:none;transition:all .3s;display:inline-block
+}
+.btn-gold-hero:hover{background:#e8be00}
+.btn-ghost-hero{
+  font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;
+  color:rgba(255,255,255,.35);text-decoration:none;
+  display:inline-flex;align-items:center;gap:8px;transition:all .3s
+}
+.btn-ghost-hero:hover{color:var(--white);gap:14px}
+
+/* Ticker */
+.hero-ticker{position:relative;z-index:2;border-top:1px solid rgba(255,255,255,.07);padding:16px 0;overflow:hidden;white-space:nowrap}
+.hero-ticker-track{display:inline-flex;align-items:center;animation:ticker 28s linear infinite}
+.hero-ticker-track:hover{animation-play-state:paused}
+@keyframes ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.tick-item{display:inline-flex;align-items:center;gap:20px;padding:0 28px;font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.45)}
+.tick-item.hl{color:var(--gold)}
+.tick-sep{width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.15);flex-shrink:0}
+.tick-item.hl+.tick-sep{background:rgba(247,206,0,.3)}
+
+.scramble-target{display:inline}
+
+/* ═══ TRUST STRIP ═══ */
+.trust-strip{
+  background:var(--ink);
+  position:relative;overflow:hidden;
+  padding:80px 80px;
+  border-bottom:1px solid rgba(255,255,255,.06)
+}
+/* The single slow blob */
+.trust-blob{
+  position:absolute;
+  top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  width:700px;height:400px;
+  border-radius:50%;
+  background:radial-gradient(ellipse,rgba(247,206,0,.09) 0%,transparent 65%);
+  animation:blobPulse 8s ease-in-out infinite;
+  pointer-events:none
+}
+@keyframes blobPulse{
+  0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.7}
+  50%{transform:translate(-50%,-50%) scale(1.22);opacity:1}
+}
+.trust-inner{
+  position:relative;z-index:2;
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:2px;
+  margin-bottom:40px
+}
+.trust-stat{
+  padding:40px 36px;
+  border:1px solid rgba(255,255,255,.06);
+  transition:border-color .35s,background .35s;
+  opacity:0;
+  animation:riseIn .8s ease forwards
+}
+.trust-stat:nth-child(1){animation-delay:.1s}
+.trust-stat:nth-child(2){animation-delay:.22s}
+.trust-stat:nth-child(3){animation-delay:.34s}
+.trust-stat:nth-child(4){animation-delay:.46s}
+.trust-stat:hover{border-color:rgba(247,206,0,.2);background:rgba(247,206,0,.04)}
+.trust-stat:hover .ts-num{color:var(--gold)}
+.ts-num{
+  font-family:'Cormorant Garamond',serif;
+  font-size:64px;font-weight:300;
+  color:var(--white);
+  line-height:1;letter-spacing:-.04em;
+  margin-bottom:12px;
+  transition:color .35s
+}
+.ts-num sup{font-size:24px;color:var(--gold);vertical-align:super}
+.ts-label{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.55);margin-bottom:6px}
+.ts-desc{font-size:12px;color:rgba(255,255,255,.25);line-height:1.5;font-family:'Cormorant Garamond',serif;font-style:italic}
+.trust-foot{
+  position:relative;z-index:2;
+  text-align:center;
+  font-family:'Cormorant Garamond',serif;
+  font-style:italic;
+  font-size:17px;
+  color:rgba(255,255,255,.28);
+  letter-spacing:.01em;
+  padding-top:40px;
+  border-top:1px solid rgba(255,255,255,.06)
+}
+.trust-foot span{color:rgba(247,206,0,.6);font-style:normal;font-weight:600}
+
+/* ═══ S2 SERVICES — FLIP + MAGNETIC ═══ */
+.panel-services{background:var(--parchment);padding:120px 80px;border-bottom:1px solid var(--rule)}
+.services-header{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:end;margin-bottom:72px;padding-bottom:48px;border-bottom:1px solid var(--rule)}
+.flip-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.flip-card{height:300px;perspective:1200px;cursor:pointer}
+.flip-inner{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .65s cubic-bezier(.4,0,.2,1)}
+.flip-card:hover .flip-inner{transform:rotateY(180deg)}
+.flip-front,.flip-back{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;padding:32px;display:flex;flex-direction:column;justify-content:space-between}
+.flip-front{background:var(--white);border:1px solid var(--rule);transition:box-shadow .3s}
+.flip-card:hover .flip-front{box-shadow:0 20px 60px rgba(20,27,33,.07)}
+.flip-front::after{content:'';position:absolute;top:0;right:0;width:32px;height:3px;background:var(--gold);transition:width .5s}
+.flip-card:hover .flip-front::after{width:100%}
+/* icon sits top-left, number gone */
+.ff-icon{width:40px;height:40px;color:var(--gold);opacity:.7;transition:opacity .3s;flex-shrink:0}
+.flip-card:hover .ff-icon{opacity:1}
+.ff-mid{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
+.fft{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:600;color:var(--ink);line-height:1.2;letter-spacing:-.02em}
+.ffh{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--blue);display:flex;align-items:center;gap:8px}
+.ffh::before{content:'';width:14px;height:1px;background:var(--stone)}
+.flip-back{background:var(--ink);border:1px solid var(--ink);transform:rotateY(180deg);justify-content:space-between}
+.fbl{font-size:9px;letter-spacing:.24em;text-transform:uppercase;color:var(--blue);opacity:.8}
+.fbt{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600;color:var(--white);line-height:1.3;letter-spacing:-.01em;margin-bottom:10px}
+.fbd{font-size:13px;line-height:1.7;color:rgba(255,255,255,.45);font-family:'Cormorant Garamond',serif;font-style:italic}
+.fbo{font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--gold);text-transform:uppercase;padding-top:16px;border-top:1px solid rgba(255,255,255,.08)}
+
+/* ═══ S3 WORK — CAROUSEL ═══ */
+.panel-work{background:var(--white);padding:120px 80px;border-bottom:1px solid var(--rule);overflow:hidden}
+.work-header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:64px}
+.car-controls{display:flex;align-items:center;gap:12px}
+.car-btn{width:48px;height:48px;border:1px solid var(--rule);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .3s;color:var(--ink);font-size:16px}
+.car-btn:hover{background:var(--ink);color:var(--gold);border-color:var(--ink)}
+.car-ctr{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:300;color:var(--stone);min-width:52px;text-align:center}
+.car-ctr span{color:var(--ink);font-weight:600}
+.car-vp{overflow:hidden}
+.car-track{display:flex;gap:24px;transition:transform .55s cubic-bezier(.4,0,.2,1)}
+.car-slide{min-width:calc(60% - 12px);background:var(--cream);border:1px solid var(--rule);flex-shrink:0;display:grid;grid-template-columns:1fr 1fr}
+.car-vis{background:var(--ink);min-height:400px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.car-vis-txt{font-family:'Cormorant Garamond',serif;font-size:100px;font-weight:700;color:rgba(255,255,255,.04);letter-spacing:-.05em;user-select:none}
+.car-vis-tag{position:absolute;bottom:24px;left:28px;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.22)}
+.car-vis-num{position:absolute;top:24px;right:24px;font-family:'Cormorant Garamond',serif;font-size:13px;color:var(--gold);opacity:.55}
+.car-vis::after{content:'';position:absolute;top:0;right:0;width:50px;height:3px;background:var(--gold)}
+.car-cnt{padding:48px 44px;display:flex;flex-direction:column;justify-content:space-between}
+.car-tag{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--blue);padding-bottom:16px;border-bottom:1px solid var(--rule);margin-bottom:24px;display:block}
+.car-title{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:600;color:var(--ink);line-height:1.2;letter-spacing:-.02em;margin-bottom:16px}
+.car-desc{font-size:14px;line-height:1.8;color:var(--dust);flex:1;margin-bottom:32px}
+.car-mets{display:flex;gap:28px;padding-top:24px;border-top:1px solid var(--rule)}
+.cmv{font-family:'Cormorant Garamond',serif;font-size:36px;font-weight:600;color:var(--ink);letter-spacing:-.03em;line-height:1}
+.cmv .acc{color:var(--blue)}
+.cml{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--stone);margin-top:4px}
+.car-dots{display:flex;gap:8px;margin-top:32px;align-items:center}
+.c-dot{width:6px;height:6px;border-radius:50%;background:var(--stone);transition:all .3s;cursor:pointer}
+.c-dot.active{background:var(--ink);width:24px;border-radius:3px}
+
+/* ═══ S4a PROCESS ═══ */
+.panel-process{background:var(--parchment);padding:120px 80px;border-bottom:1px solid var(--rule)}
+.proc-header{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:end;margin-bottom:80px;padding-bottom:48px;border-bottom:1px solid var(--rule)}
+.s4tag{display:inline-block;font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--blue);background:rgba(40,105,247,.08);border:1px solid rgba(40,105,247,.18);padding:5px 12px;border-radius:2px;margin-bottom:16px}
+.proc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+.psc{background:var(--white);padding:48px 40px;position:relative;overflow:hidden;transition:background .35s;display:flex;flex-direction:column}
+.psc:hover{background:var(--ink)}
+.psc:hover .psn{color:var(--gold)}
+.psc:hover .psti{color:var(--white)}
+.psc:hover .psd{color:rgba(255,255,255,.42)}
+.psc:hover .psr{background:var(--gold)}
+.psc:hover .psa{color:var(--gold);transform:translate(4px,-4px)}
+.psn{font-family:'Cormorant Garamond',serif;font-size:64px;font-weight:300;color:rgba(20,27,33,.06);line-height:1;letter-spacing:-.03em;transition:color .35s;margin-bottom:20px}
+.psr{width:24px;height:2px;background:var(--gold);margin-bottom:20px;transition:background .35s}
+.psti{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:var(--ink);line-height:1.25;letter-spacing:-.01em;margin-bottom:12px;transition:color .35s}
+.psd{font-size:13px;line-height:1.75;color:var(--dust);transition:color .35s;flex:1}
+.psa{font-size:18px;color:var(--stone);transition:all .35s;display:block;margin-top:24px}
+
+/* ═══ S4b ROADMAP — SVG PATH ═══ */
+.panel-journey{background:var(--ink);padding:120px 80px;border-bottom:1px solid rgba(255,255,255,.05);overflow:hidden;position:relative}
+.panel-journey::before{content:'';position:absolute;top:0;right:0;width:50%;height:100%;background:radial-gradient(ellipse at 80% 50%,rgba(247,206,0,.04),transparent 60%);pointer-events:none}
+.jrn-header{margin-bottom:80px}
+.jrn-sub{font-size:15px;line-height:1.8;color:rgba(255,255,255,.32);max-width:480px;margin-top:20px;font-family:'Cormorant Garamond',serif;font-style:italic}
+/* SVG road */
+.roadmap-svg-wrap{position:relative;margin-bottom:48px}
+#roadSvg{width:100%;height:120px;overflow:visible}
+.road-path{fill:none;stroke:rgba(255,255,255,.06);stroke-width:2;stroke-dasharray:6 6}
+.road-path-fill{fill:none;stroke:var(--gold);stroke-width:2;stroke-dasharray:6 6;stroke-dashoffset:1000;transition:stroke-dashoffset 2s ease .2s}
+.road-path-fill.go{stroke-dashoffset:0}
+.road-node-g{cursor:pointer}
+.road-node-circle{fill:rgba(20,27,33,1);stroke:rgba(255,255,255,.15);stroke-width:2;transition:all .4s;r:10}
+.road-node-g.go .road-node-circle{fill:rgba(247,206,0,.1);stroke:var(--gold)}
+.road-node-dot{fill:rgba(255,255,255,.2);transition:fill .4s}
+.road-node-g.go .road-node-dot{fill:var(--gold)}
+/* Step labels below SVG */
+.roadmap-labels{display:grid;grid-template-columns:repeat(6,1fr);gap:0;margin-top:24px}
+.road-label{text-align:center;padding:0 8px;opacity:1;transform:translateY(0);transition:opacity .5s ease,transform .5s ease}
+.road-label.go{opacity:1;transform:translateY(0)}
+.road-label:nth-child(1){transition-delay:.1s}.road-label:nth-child(2){transition-delay:.26s}
+.road-label:nth-child(3){transition-delay:.42s}.road-label:nth-child(4){transition-delay:.58s}
+.road-label:nth-child(5){transition-delay:.74s}.road-label:nth-child(6){transition-delay:.9s}
+.rl-phase{font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--blue);opacity:.8;margin-bottom:6px}
+.rl-title{font-family:'Cormorant Garamond',serif;font-size:14px;font-weight:600;color:var(--white);line-height:1.3;margin-bottom:6px}
+.rl-desc{font-size:11px;line-height:1.6;color:rgba(255,255,255,.28)}
+.rl-badge{margin-top:12px;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--blue);background:rgba(40,105,247,.1);border:1px solid rgba(40,105,247,.2);padding:4px 8px;border-radius:2px;display:inline-block;white-space:nowrap}
+.jrn-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin-top:64px}
+.js-item{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.05);padding:28px 32px;transition:background .3s}
+.js-item:hover{background:rgba(255,255,255,.06)}
+.js-icon{font-size:20px;margin-bottom:12px}
+.js-title{font-size:14px;font-weight:600;color:var(--white);margin-bottom:6px;letter-spacing:-.01em}
+.js-desc{font-size:12px;line-height:1.65;color:rgba(255,255,255,.28)}
+
+/* ═══ S5 FOUNDER — PARALLAX DEPTH ═══ */
+.panel-founder{background:var(--parchment);padding:0;border-bottom:1px solid var(--rule);display:grid;grid-template-columns:1fr 1fr;min-height:85vh;overflow:hidden}
+.fnd-vis{background:var(--ink);position:relative;display:flex;align-items:flex-end;padding:60px;overflow:hidden}
+/* Parallax layers */
+.fnd-bg-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.02) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.02) 1px,transparent 1px);background-size:40px 40px;will-change:transform}
+.fnd-bg-glow{position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(ellipse at 40% 30%,rgba(247,206,0,.06),transparent 60%);pointer-events:none;will-change:transform}
+.fnd-initial{position:absolute;top:-20px;right:-20px;font-family:'Cormorant Garamond',serif;font-size:320px;font-weight:700;color:rgba(255,255,255,.028);line-height:1;pointer-events:none;user-select:none;letter-spacing:-.05em;will-change:transform}
+.fnd-info{position:relative;z-index:2}
+.fnd-tag{font-size:10px;letter-spacing:.25em;text-transform:uppercase;color:var(--blue);opacity:.8;margin-bottom:16px}
+.fnd-name{font-family:'Cormorant Garamond',serif;font-size:44px;font-weight:600;color:var(--white);letter-spacing:-.02em;line-height:1.1;margin-bottom:8px;opacity:1;transform:translateY(0);transition:opacity .9s ease,transform .9s ease}
+.fnd-name.go{opacity:1;transform:translateY(0)}
+.fnd-title{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.28);opacity:1;transition:opacity .9s ease .2s}
+.fnd-title.go{opacity:1}
+.fnd-bar{width:40px;height:2px;background:var(--gold);margin:20px 0;transition:width 1s ease .4s}
+.fnd-bar.go{width:40px}
+.fnd-ph{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.07);padding:8px 16px;display:inline-block;opacity:1;transition:opacity .7s ease .6s}
+.fnd-ph.go{opacity:1}
+/* right content */
+.fnd-content{padding:80px;display:flex;flex-direction:column;justify-content:center;background:var(--white)}
+.fnd-badge{display:inline-flex;align-items:center;gap:10px;background:rgba(40,105,247,.08);border:1px solid rgba(40,105,247,.18);padding:8px 18px;margin-bottom:32px;opacity:1;transform:translateX(0);transition:opacity .7s ease .5s,transform .7s ease .5s}
+.fnd-badge.go{opacity:1;transform:translateX(0)}
+.fnd-badge span{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--blue)}
+.badge-dot{width:6px;height:6px;border-radius:50%;background:var(--blue)}
+.fnd-quote{font-family:'Cormorant Garamond',serif;font-size:clamp(20px,2.2vw,30px);font-weight:300;font-style:italic;line-height:1.45;letter-spacing:-.02em;color:var(--ink);margin-bottom:36px;padding-bottom:36px;border-bottom:1px solid var(--rule);position:relative;opacity:1;transform:translateY(0);transition:opacity .9s ease .3s,transform .9s ease .3s}
+.fnd-quote.go{opacity:1;transform:translateY(0)}
+.fnd-quote::before{content:'\201C';font-size:72px;color:var(--gold);opacity:.22;line-height:0;vertical-align:-.4em;margin-right:4px}
+.fnd-bio{font-size:15px;line-height:1.9;color:var(--dust);margin-bottom:36px;opacity:1;transform:translateY(0);transition:opacity .9s ease .5s,transform .9s ease .5s}
+.fnd-bio.go{opacity:1;transform:translateY(0)}
+.fnd-bio strong{color:var(--ink);font-weight:600}
+.fnd-stats{display:flex;gap:32px;padding:24px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin-bottom:36px;opacity:1;transition:opacity .9s ease .7s}
+.fnd-stats.go{opacity:1}
+.fsv{font-family:'Cormorant Garamond',serif;font-size:36px;font-weight:600;color:var(--ink);letter-spacing:-.03em;line-height:1}
+.fsv sup{font-size:16px;color:var(--gold);vertical-align:super;font-weight:700}
+.fsl{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--stone);margin-top:4px}
+.fnd-ctas{display:flex;align-items:center;gap:20px;opacity:1;transform:translateY(0);transition:opacity .8s ease .85s,transform .8s ease .85s}
+.fnd-ctas.go{opacity:1;transform:translateY(0)}
+
+/* ═══ S6 TESTIMONIALS ═══ */
+.panel-testimonials{background:var(--ink);padding:120px 80px;border-bottom:1px solid rgba(255,255,255,.05)}
+.test-tape{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin-top:64px;background:rgba(255,255,255,.055)}
+.test-pane{background:var(--ink);padding:52px 48px;position:relative;transition:background .3s}
+.test-pane:hover{background:rgba(255,255,255,.03)}
+.test-pane-num{font-family:'Cormorant Garamond',serif;font-size:80px;font-weight:300;color:rgba(255,255,255,.035);line-height:1;position:absolute;top:16px;right:28px;letter-spacing:-.04em}
+.test-stars{display:flex;gap:3px;margin-bottom:28px}
+.star{color:var(--gold);font-size:12px}
+.test-body{font-family:'Cormorant Garamond',serif;font-size:19px;font-weight:300;font-style:italic;line-height:1.65;color:rgba(255,255,255,.62);margin-bottom:40px}
+.test-attr{padding-top:24px;border-top:1px solid rgba(255,255,255,.07)}
+.test-name{font-size:13px;font-weight:600;color:var(--white);letter-spacing:.04em}
+.test-role{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:rgba(40,105,247,.55);margin-top:4px}
+
+/* ═══ S7 CTA ═══ */
+.panel-cta{background:var(--cream);padding:160px 80px;position:relative;overflow:hidden}
+.cta-rt{width:100%;height:1px;background:var(--rule);margin-bottom:80px;position:relative}
+.cta-rt::before{content:'—';position:absolute;left:0;top:-10px;font-family:'Cormorant Garamond',serif;font-size:20px;color:var(--gold)}
+.cta-ey{font-size:10px;letter-spacing:.32em;text-transform:uppercase;color:var(--blue);margin-bottom:32px}
+.cta-hl{font-family:'Cormorant Garamond',serif;font-weight:300;font-size:clamp(56px,7vw,108px);line-height:.95;letter-spacing:-.04em;color:var(--ink);margin-bottom:64px;max-width:800px}
+.cta-hl em{font-style:italic;color:var(--dust)}
+.cta-hl .gu{text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:3px;text-underline-offset:8px}
+.cta-bot{display:flex;align-items:flex-end;justify-content:space-between;width:100%;padding-top:48px;border-top:1px solid var(--rule)}
+.cta-sub{font-family:'Cormorant Garamond',serif;font-size:18px;font-style:italic;color:var(--dust);max-width:400px;line-height:1.7}
+.cta-acts{display:flex;flex-direction:column;gap:12px;align-items:flex-end}
+.cta-re{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--stone);text-align:right}
+
+/* FOOTER */
+.site-footer{background:var(--ink);padding:80px;display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:60px;border-top:3px solid var(--gold)}
+.fl-brand{font-family:'DM Sans',sans-serif;font-weight:600;font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:var(--white);margin-bottom:6px}
+.fl-rule{width:28px;height:1px;background:var(--gold);margin-bottom:24px}
+.fl-desc{font-family:'Cormorant Garamond',serif;font-size:16px;font-style:italic;font-weight:300;line-height:1.8;color:rgba(255,255,255,.28);max-width:260px}
+.fc h5{font-size:9px;letter-spacing:.28em;text-transform:uppercase;color:rgba(255,255,255,.22);margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.055)}
+.fc ul{list-style:none;display:flex;flex-direction:column;gap:10px}
+.fc a{font-size:13px;color:rgba(255,255,255,.32);text-decoration:none;transition:color .2s;display:flex;align-items:center;gap:6px}
+.fc a::before{content:'—';font-size:10px;color:var(--gold);opacity:0;transition:opacity .2s}
+.fc a:hover{color:var(--white)}
+.fc a:hover::before{opacity:.5}
+.footer-bot{background:#0c1117;padding:20px 80px;display:flex;justify-content:space-between;align-items:center}
+.footer-bot p{font-size:11px;letter-spacing:.08em;color:rgba(255,255,255,.18)}
+.footer-bot .g{color:var(--gold)}
+
+@keyframes riseIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+@media(max-width:900px){
+  .site-wrap{grid-template-columns:1fr}
+  .spine{position:relative;height:auto;flex-direction:row;align-items:center;padding:18px 24px;flex-wrap:wrap;gap:8px}
+  .spine-wm,.spine-prog,.spine-bottom,.spine-clock,.spine-clock-label{display:none}
+  .spine-nav{flex-direction:row;flex-wrap:wrap;gap:8px}
+  .spine-nav a{font-size:9px;padding:4px 0;border:none}
+  .panel-hero,.panel-services,.panel-work,.panel-process,.panel-journey,.panel-founder,.panel-testimonials,.panel-cta{padding:80px 24px}
+  .hero-body-row,.services-header,.proc-header{grid-template-columns:1fr;gap:32px}
+  .flip-grid{grid-template-columns:1fr 1fr}
+  .car-slide{min-width:88%;grid-template-columns:1fr}
+  .car-vis{min-height:180px}
+  .proc-grid{grid-template-columns:1fr}
+  .roadmap-labels{grid-template-columns:repeat(3,1fr)}
+  .jrn-strip{grid-template-columns:1fr}
+  .panel-founder{grid-template-columns:1fr}
+  .fnd-vis{min-height:280px}
+  .fnd-content{padding:48px 24px}
+  .test-tape{grid-template-columns:1fr}
+  .cta-bot{flex-direction:column;gap:40px;align-items:flex-start}
+  .site-footer{padding:60px 24px;grid-template-columns:1fr 1fr;gap:32px}
+  .footer-bot{padding:16px 24px;flex-direction:column;gap:8px}
+}
+</style>
+</head>
+<body>
+
+<div class="cur" id="cur"></div>
+<div class="cur-ring" id="curRing"></div>
+<div class="cur-lbl" id="curLbl"></div>
+
+<div class="banner">
+  <p>Design Preview — <strong>Direction 03: The Architect (v3)</strong></p>
+  <p>For client review only · tungstenmedia.net redesign 2026</p>
+</div>
+
+<div class="site-wrap">
+
+  <!-- SPINE -->
+  <aside class="spine" id="spine">
+    <div class="spine-wm">TM</div>
+    <div class="spine-prog">
+      <div class="prog-dot active" data-i="0"></div>
+      <div class="prog-dot" data-i="1"></div>
+      <div class="prog-dot" data-i="2"></div>
+      <div class="prog-dot" data-i="3"></div>
+      <div class="prog-dot" data-i="4"></div>
+      <div class="prog-dot" data-i="5"></div>
+      <div class="prog-dot" data-i="6"></div>
+    </div>
+    <div>
+      <a href="#" class="spine-logo">Tungsten Media</a>
+      <div class="spine-line"></div>
+      <!-- LIVE CLOCK -->
+      <div class="spine-clock" id="spineClock">--:--:--</div>
+      <div class="spine-clock-label">Local Time</div>
+      <ul class="spine-nav">
+        <li><a href="#s1">Home</a></li>
+        <li><a href="#s2">Services</a></li>
+        <li><a href="#s3">Work</a></li>
+        <li><a href="#s4a">Process</a></li>
+        <li><a href="#s4b">Journey</a></li>
+        <li><a href="#s5">Founder</a></li>
+        <li><a href="#s7">Contact</a></li>
+      </ul>
+    </div>
+    <div>
+      <a href="#s7" class="spine-cta">Book a Call</a>
+      <div class="spine-contact">
+        <div><a href="/cdn-cgi/l/email-protection#375f525b5b587743425950444352595a52535e5619595243"><span class="__cf_email__" data-cfemail="4f272a2323200f3b3a21283c3b2a21222a2b262e61212a3b">[email&#160;protected]</span></a></div>
+        <div>Available Internationally</div><br>
+        <a href="#">Instagram</a><br><a href="#">LinkedIn</a>
+      </div>
+    </div>
+  </aside>
+
+  <main class="scroll-body">
+
+    <!-- S1 HERO — BREATHING GRADIENT -->
+    <section class="panel-hero" id="s1" data-sec="0">
+      <div class="hero-breath"></div>
+
+      <!-- Top bar -->
+      <div class="hero-topbar">
+        <div class="hero-tb-logo">Tungsten Media</div>
+        <div class="hero-tb-geo">
+          <span>Bengaluru</span><div class="hero-tb-pip"></div>
+          <span>Dubai</span><div class="hero-tb-pip"></div>
+          <span>North America</span>
+        </div>
+        <div class="hero-tb-status"><div class="hero-tb-dot"></div>Taking on new clients</div>
+      </div>
+
+      <!-- Main content -->
+      <div class="hero-main">
+        <div class="hero-overline"><div class="hero-overline-dot"></div>Full-Service Digital Agency · Est. 2021</div>
+        <h1 class="hero-headline">
+          Still Feels Like the Brand<br>
+          Is <em>Holding</em> You <span class="h-gold">Back?</span>
+        </h1>
+        <p class="hero-sub">We help growing businesses build a digital presence that holds its ground — one that opens new markets, earns real trust, and reflects who you are, not just who was popular last year.</p>
+        <div class="hero-cta-row">
+          <a href="#s7" class="btn-gold-hero">Book a Strategy Call</a>
+          <a href="#s3" class="btn-ghost-hero">See Our Work →</a>
+        </div>
+      </div>
+
+      <!-- Ticker -->
+      <div class="hero-ticker">
+        <div class="hero-ticker-track">
+          <span class="tick-item hl">Web Design &amp; Development</span><div class="tick-sep"></div>
+          <span class="tick-item">Digital Marketing</span><div class="tick-sep"></div>
+          <span class="tick-item hl">Brand Identity</span><div class="tick-sep"></div>
+          <span class="tick-item">eCommerce Solutions</span><div class="tick-sep"></div>
+          <span class="tick-item hl">Social Media Management</span><div class="tick-sep"></div>
+          <span class="tick-item">Full-Service Retainer</span><div class="tick-sep"></div>
+          <span class="tick-item hl">Bengaluru · Dubai · North America</span><div class="tick-sep"></div>
+          <span class="tick-item hl">Web Design &amp; Development</span><div class="tick-sep"></div>
+          <span class="tick-item">Digital Marketing</span><div class="tick-sep"></div>
+          <span class="tick-item hl">Brand Identity</span><div class="tick-sep"></div>
+          <span class="tick-item">eCommerce Solutions</span><div class="tick-sep"></div>
+          <span class="tick-item hl">Social Media Management</span><div class="tick-sep"></div>
+          <span class="tick-item">Full-Service Retainer</span><div class="tick-sep"></div>
+          <span class="tick-item hl">Bengaluru · Dubai · North America</span><div class="tick-sep"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRUST STRIP -->
+    <section class="trust-strip">
+      <div class="trust-blob"></div>
+      <div class="trust-inner">
+        <div class="trust-stat">
+          <div class="ts-num">40<sup>+</sup></div>
+          <div class="ts-label">Projects Delivered</div>
+          <div class="ts-desc">National &amp; international clients across every major sector</div>
+        </div>
+        <div class="trust-stat">
+          <div class="ts-num">3</div>
+          <div class="ts-label">Markets, Growing</div>
+          <div class="ts-desc">India · UAE · North America — built for cross-border scale</div>
+        </div>
+        <div class="trust-stat">
+          <div class="ts-num">98<sup>%</sup></div>
+          <div class="ts-label">Client Retention</div>
+          <div class="ts-desc">Our clients don't leave — they grow into bigger engagements</div>
+        </div>
+        <div class="trust-stat">
+          <div class="ts-num">5<sup>+</sup></div>
+          <div class="ts-label">Years in Market</div>
+          <div class="ts-desc">Est. 2021 — over five years of compounding expertise</div>
+        </div>
+      </div>
+      <div class="trust-foot">From <span>Bengaluru</span> to <span>Dubai</span> to <span>North America</span> — digital systems built to scale.</div>
+    </section>
+
+    <!-- S2 SERVICES FLIP CARDS -->
+    <section class="panel-services" id="s2" data-sec="1">
+      <div class="services-header">
+        <div><div class="pe reveal">Capabilities</div><h2 class="pt reveal d1">One Agency.<br><em>Every System.</em></h2></div>
+        <p class="pd reveal">We don't hand you a list of deliverables. We build you a growth engine — from the brand that earns trust to the marketing that turns that trust into revenue. <strong style="font-style:normal;color:var(--ink)">Hover each card</strong> to see what we deliver.</p>
+      </div>
+      <div class="flip-grid">
+
+        <!-- 1 Web Design -->
+        <div class="flip-card reveal" data-cursor="Explore"><div class="flip-inner">
+          <div class="flip-front">
+            <svg class="ff-icon" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="8" width="32" height="24" rx="2"/>
+              <path d="M4 14h32"/><circle cx="9" cy="11" r="1.2" fill="currentColor" stroke="none"/>
+              <circle cx="13.5" cy="11" r="1.2" fill="currentColor" stroke="none"/>
+              <path d="M14 22l4-4 4 4 6-6"/>
+            </svg>
+            <div class="ff-mid"><div class="fft">Web Design &amp; Dev</div><div class="ffh">Hover to explore</div></div>
+          </div>
+          <div class="flip-back"><div class="fbl">Service 01</div><div><div class="fbt">Web Design &amp; Dev</div><div class="fbd">Most websites are built to impress a designer's portfolio. We build them to impress your target client — and then convert them.</div></div><div class="fbo">→ A website that works while you sleep</div></div>
+        </div></div>
+
+        <!-- 2 Digital Marketing -->
+        <div class="flip-card reveal d1" data-cursor="Explore"><div class="flip-inner">
+          <div class="flip-front">
+            <svg class="ff-icon" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 30 L12 20 L18 24 L26 12 L34 18"/>
+              <circle cx="12" cy="20" r="2" fill="currentColor" stroke="none"/>
+              <circle cx="18" cy="24" r="2" fill="currentColor" stroke="none"/>
+              <circle cx="26" cy="12" r="2" fill="currentColor" stroke="none"/>
+              <path d="M28 8h6v6"/><path d="M34 8l-8 8"/>
+            </svg>
+            <div class="ff-mid"><div class="fft">Digital Marketing</div><div class="ffh">Hover to explore</div></div>
+          </div>
+          <div class="flip-back"><div class="fbl">Service 02</div><div><div class="fbt">Digital Marketing</div><div class="fbd">We don't chase impressions. We chase buyers. SEO, Google Ads and Meta Ads built around your actual customer — what they search, what they fear, what makes them click.</div></div><div class="fbo">→ Results in your pipeline, not analytics</div></div>
+        </div></div>
+
+        <!-- 3 Social Media -->
+        <div class="flip-card reveal d2" data-cursor="Explore"><div class="flip-inner">
+          <div class="flip-front">
+            <svg class="ff-icon" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="10" cy="20" r="4"/>
+              <circle cx="30" cy="10" r="4"/>
+              <circle cx="30" cy="30" r="4"/>
+              <path d="M14 18l12-6"/><path d="M14 22l12 6"/>
+              <circle cx="10" cy="20" r="1.5" fill="currentColor" stroke="none"/>
+              <circle cx="30" cy="10" r="1.5" fill="currentColor" stroke="none"/>
+              <circle cx="30" cy="30" r="1.5" fill="currentColor" stroke="none"/>
+            </svg>
+            <div class="ff-mid"><div class="fft">Social Media</div><div class="ffh">Hover to explore</div></div>
+          </div>
+          <div class="flip-back"><div class="fbl">Service 03</div><div><div class="fbt">Social Media</div><div class="fbd">Social media done badly is expensive noise. Done right, it's your most powerful long-form trust builder. We manage strategy, content, and engagement.</div></div><div class="fbo">→ Trust before they visit your website</div></div>
+        </div></div>
+
+        <!-- 4 eCommerce -->
+        <div class="flip-card reveal" data-cursor="Explore"><div class="flip-inner">
+          <div class="flip-front">
+            <svg class="ff-icon" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 8h4l3 14h16l3-10H13"/>
+              <circle cx="17" cy="32" r="2.5"/>
+              <circle cx="28" cy="32" r="2.5"/>
+              <path d="M17 22v-4m5 4v-6m5 6v-2"/>
+            </svg>
+            <div class="ff-mid"><div class="fft">eCommerce</div><div class="ffh">Hover to explore</div></div>
+          </div>
+          <div class="flip-back"><div class="fbl">Service 04</div><div><div class="fbt">eCommerce Solutions</div><div class="fbd">We design and build eCommerce experiences that remove every obstacle between a browser and a buyer — from platform architecture to checkout optimisation.</div></div><div class="fbo">→ Built to sell from day one</div></div>
+        </div></div>
+
+        <!-- 5 Brand Identity -->
+        <div class="flip-card reveal d1" data-cursor="Explore"><div class="flip-inner">
+          <div class="flip-front">
+            <svg class="ff-icon" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 6 L24 16 L35 16 L26 23 L29 34 L20 27 L11 34 L14 23 L5 16 L16 16 Z"/>
+            </svg>
+            <div class="ff-mid"><div class="fft">Brand Identity</div><div class="ffh">Hover to explore</div></div>
+          </div>
+          <div class="flip-back"><div class="fbl">Service 05</div><div><div class="fbt">Brand Identity</div><div class="fbd">Before anyone reads your copy or sees your ads, they've already made a judgment. We build complete brand systems — strategy, visual identity, and messaging guidelines.</div></div><div class="fbo">→ Credibility before a word is spoken</div></div>
+        </div></div>
+
+        <!-- 6 Full Retainer -->
+        <div class="flip-card reveal d2" data-cursor="Explore"><div class="flip-inner">
+          <div class="flip-front" style="background:var(--ink)">
+            <svg class="ff-icon" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:rgba(247,206,0,.7)">
+              <rect x="6" y="6" width="12" height="12" rx="1.5"/>
+              <rect x="22" y="6" width="12" height="12" rx="1.5"/>
+              <rect x="6" y="22" width="12" height="12" rx="1.5"/>
+              <rect x="22" y="22" width="12" height="12" rx="1.5"/>
+            </svg>
+            <div class="ff-mid">
+              <div class="fft" style="color:var(--white)">Full Retainer</div>
+              <div class="ffh" style="color:rgba(255,255,255,.22)">Hover to explore</div>
+            </div>
+          </div>
+          <div class="flip-back" style="background:rgba(247,206,0,.06);border-color:rgba(247,206,0,.14)"><div class="fbl">Service 06</div><div><div class="fbt">Full Retainer</div><div class="fbd">One team handling everything — so you can focus on the business, not the inbox. Design, marketing, and development under one roof, one strategy, one shared goal.</div></div><div class="fbo">→ One agency. Everything. Always.</div></div>
+        </div></div>
+
+      </div>
+    </section>
+
+    <!-- S3 CAROUSEL -->
+    <section class="panel-work" id="s3" data-sec="2">
+      <div class="work-header">
+        <div><div class="pe reveal">Selected Work</div><h2 class="pt reveal d1">The Work Speaks.<br><em>The Results Close.</em></h2></div>
+        <div class="car-controls">
+          <button class="car-btn" id="carPrev">&#8592;</button>
+          <div class="car-ctr"><span id="carCur">1</span> / <span id="carTot">3</span></div>
+          <button class="car-btn" id="carNext">&#8594;</button>
+        </div>
+      </div>
+      <div class="car-vp">
+        <div class="car-track" id="carTrack">
+          <div class="car-slide"><div class="car-vis"><div class="car-vis-txt">EDU</div><div class="car-vis-tag">Education &amp; Visa · International</div><div class="car-vis-num">001</div></div><div class="car-cnt"><div><span class="car-tag">Overseas Education &amp; Visa Consultancy</span><h3 class="car-title">From Local Practice to International Student Acquisition</h3><p class="car-desc">Strong word-of-mouth locally but zero digital presence capable of reaching international students. We rebuilt their brand, website, and launched a targeted SEO and Google Ads strategy — delivering their first international online client in under 60 days.</p></div><div class="car-mets"><div><div class="cmv">3.2<span class="acc">×</span></div><div class="cml">Lead Growth</div></div><div><div class="cmv">60</div><div class="cml">Days to Intl. Client</div></div><div><div class="cmv">4</div><div class="cml">Markets Entered</div></div></div></div></div>
+          <div class="car-slide"><div class="car-vis" style="background:#1c1c14"><div class="car-vis-txt">AUTO</div><div class="car-vis-tag">Automotive · Brand Repositioning</div><div class="car-vis-num">002</div></div><div class="car-cnt"><div><span class="car-tag">Pre-Owned Automotive Retail</span><h3 class="car-title">Pre-Owned Brand Repositioned for the Premium Buyer</h3><p class="car-desc">Competing in a saturated market where buyer trust is the primary purchase barrier. We repositioned on credibility, rebuilt the website with UX focused on reducing buyer anxiety, and layered a social media strategy to build community trust before prospects ever visited the lot.</p></div><div class="car-mets"><div><div class="cmv">85<span class="acc">%</span></div><div class="cml">Enquiry Increase</div></div><div><div class="cmv">2<span class="acc">×</span></div><div class="cml">Avg. Deal Value</div></div></div></div></div>
+          <div class="car-slide"><div class="car-vis" style="background:#141B21"><div class="car-vis-txt">LENS</div><div class="car-vis-tag">Photography Studio · Launch</div><div class="car-vis-num">003</div></div><div class="car-cnt"><div><span class="car-tag">Photography Studio</span><h3 class="car-title">Zero to Fully Booked in 90 Days</h3><p class="car-desc">A studio with no digital footprint needed a brand that matched the quality of their work. We built a striking portfolio site and launched a local SEO and social strategy. Fully booked in three months — 100% organic growth, zero paid spend.</p></div><div class="car-mets"><div><div class="cmv">90</div><div class="cml">Days to Fully Booked</div></div><div><div class="cmv">100<span class="acc">%</span></div><div class="cml">Organic Growth</div></div></div></div></div>
+        </div>
+      </div>
+      <div class="car-dots" id="carDots"><div class="c-dot active" data-sl="0"></div><div class="c-dot" data-sl="1"></div><div class="c-dot" data-sl="2"></div></div>
+    </section>
+
+    <!-- S4a PROCESS -->
+    <section class="panel-process" id="s4a" data-sec="3">
+      <div class="proc-header">
+        <div><div class="pe reveal">Our Process</div><h2 class="pt reveal d1">How We<br><em>Get Results.</em></h2></div>
+        <p class="pd reveal">A proven system built to generate outcomes, not activity. Every phase is led by a senior team member — your project never gets handed off and forgotten.</p>
+      </div>
+      <div class="proc-grid">
+        <div class="psc reveal"><div class="psn">01</div><div class="psr"></div><div class="psti">Deep-Dive Audit</div><div class="psd">Before we propose anything, we study your brand, competitors, and market — identifying where the gaps are and where the biggest growth opportunities sit.</div><span class="psa">↗</span></div>
+        <div class="psc reveal d1"><div class="psn">02</div><div class="psr"></div><div class="psti">Strategy First</div><div class="psd">Every deliverable is preceded by a documented strategy — goals, audiences, channels, and measurable KPIs. We don't build until we know exactly what we're building toward.</div><span class="psa">↗</span></div>
+        <div class="psc reveal d2"><div class="psn">03</div><div class="psr"></div><div class="psti">Senior-Led Build</div><div class="psd">Design, development, and content handled by senior team members with direct accountability to you. No outsourcing. No hand-off to juniors after signing.</div><span class="psa">↗</span></div>
+        <div class="psc reveal"><div class="psn">04</div><div class="psr"></div><div class="psti">Launch with Precision</div><div class="psd">Speed-optimised, SEO-structured, analytics-wired. Not a soft launch — a hard launch built to start generating results from day one.</div><span class="psa">↗</span></div>
+        <div class="psc reveal d1"><div class="psn">05</div><div class="psr"></div><div class="psti">Measure Everything</div><div class="psd">Monthly reports in plain English. What's working, what isn't, and what we're doing about it — numbers tied to the goals we agreed on at the start.</div><span class="psa">↗</span></div>
+        <div class="psc reveal d2"><div class="psn">06</div><div class="psr"></div><div class="psti">Scale &amp; Grow</div><div class="psd">Once the foundations perform, we scale — new markets, new channels, higher ad spend with proven ROAS. We grow with you, not away from you.</div><span class="psa">↗</span></div>
+      </div>
+    </section>
+
+    <!-- S4b ROADMAP — SVG PATH -->
+    <section class="panel-journey" id="s4b" data-sec="4">
+      <div class="jrn-header">
+        <div class="pe reveal" style="color:rgba(255,255,255,.22)">Your Journey</div>
+        <h2 class="pt reveal d1" style="color:var(--white);max-width:540px;margin-top:16px">The Road From<br><em>First Call to Scale.</em></h2>
+        <p class="jrn-sub reveal d2">Every milestone from the moment you reach out to the point your brand is growing internationally — laid out clearly, with no surprises.</p>
+      </div>
+
+      <!-- SVG PATH ROADMAP -->
+      <div class="roadmap-svg-wrap" id="roadWrap">
+        <svg id="roadSvg" viewBox="0 0 800 80" preserveAspectRatio="none">
+          <!-- background dashed path -->
+          <path class="road-path" d="M 67 40 L 200 40 L 333 40 L 467 40 L 600 40 L 733 40"/>
+          <!-- animated fill path -->
+          <path class="road-path-fill" id="roadFill" d="M 67 40 L 200 40 L 333 40 L 467 40 L 600 40 L 733 40"/>
+          <!-- nodes -->
+          <g class="road-node-g" id="rn0"><circle class="road-node-circle" cx="67" cy="40"/><circle class="road-node-dot" cx="67" cy="40" r="4"/></g>
+          <g class="road-node-g" id="rn1"><circle class="road-node-circle" cx="200" cy="40"/><circle class="road-node-dot" cx="200" cy="40" r="4"/></g>
+          <g class="road-node-g" id="rn2"><circle class="road-node-circle" cx="333" cy="40"/><circle class="road-node-dot" cx="333" cy="40" r="4"/></g>
+          <g class="road-node-g" id="rn3"><circle class="road-node-circle" cx="467" cy="40"/><circle class="road-node-dot" cx="467" cy="40" r="4"/></g>
+          <g class="road-node-g" id="rn4"><circle class="road-node-circle" cx="600" cy="40"/><circle class="road-node-dot" cx="600" cy="40" r="4"/></g>
+          <g class="road-node-g" id="rn5"><circle class="road-node-circle" cx="733" cy="40"/><circle class="road-node-dot" cx="733" cy="40" r="4"/></g>
+        </svg>
+        <div class="roadmap-labels">
+          <div class="road-label"><div class="rl-phase">Phase 1</div><div class="rl-title">Strategy Call</div><div class="rl-desc">Free 30-min conversation. We listen and assess your brand.</div><div class="rl-badge">Day 1</div></div>
+          <div class="road-label"><div class="rl-phase">Phase 2</div><div class="rl-title">Audit &amp; Proposal</div><div class="rl-desc">A tailored strategy built on your specific situation.</div><div class="rl-badge">Week 1–2</div></div>
+          <div class="road-label"><div class="rl-phase">Phase 3</div><div class="rl-title">Build &amp; Create</div><div class="rl-desc">Senior-led design, development, and campaigns.</div><div class="rl-badge">Week 3–8</div></div>
+          <div class="road-label"><div class="rl-phase">Phase 4</div><div class="rl-title">Launch</div><div class="rl-desc">Precision launch — analytics-wired from day one.</div><div class="rl-badge">Week 8–10</div></div>
+          <div class="road-label"><div class="rl-phase">Phase 5</div><div class="rl-title">Measure &amp; Optimise</div><div class="rl-desc">Monthly transparent reporting. Plain English always.</div><div class="rl-badge">Ongoing</div></div>
+          <div class="road-label"><div class="rl-phase">Phase 6</div><div class="rl-title">International Scale</div><div class="rl-desc">New markets, new channels — thinking beyond local.</div><div class="rl-badge">Month 3+</div></div>
+        </div>
+      </div>
+
+      <div class="jrn-strip">
+        <div class="js-item reveal"><div class="js-icon">🎯</div><div class="js-title">We Think in Business Outcomes, Not Deliverables</div><div class="js-desc">Before we design a single page or place a single ad, we understand how your business makes money, where the friction is, and what your best clients actually look like.</div></div>
+        <div class="js-item reveal d1"><div class="js-icon">🔗</div><div class="js-title">Brand and Conversion Are the Same Conversation</div><div class="js-desc">At Tungsten, brand strategy and performance marketing are developed in the same room, by the same team, against the same goals — building trust and revenue simultaneously.</div></div>
+        <div class="js-item reveal d2"><div class="js-icon">🤝</div><div class="js-title">We Are Your Team, Not Your Vendor</div><div class="js-desc">Proactive communication, strategy reviews, and the kind of accountability you'd expect from an internal hire — without the overhead. Our clients don't manage us. They grow with us.</div></div>
+      </div>
+    </section>
+
+    <!-- S5 FOUNDER PARALLAX -->
+    <section class="panel-founder" id="s5" data-sec="5">
+      <div class="fnd-vis" id="fndVis">
+        <!-- Parallax depth layers -->
+        <div class="fnd-bg-grid" id="fndGrid"></div>
+        <div class="fnd-bg-glow" id="fndGlow"></div>
+        <div class="fnd-initial" id="fndInitial">S</div>
+        <div class="fnd-info">
+          <div class="fnd-tag">Founder &amp; Owner</div>
+          <div class="fnd-name" id="fName">Sathwik<br>Jayan R</div>
+          <div class="fnd-title" id="fTitle">Tungsten Media · Est. 2021</div>
+          <div class="fnd-bar" id="fBar"></div>
+          <div class="fnd-ph" id="fPh">↑ Replace with headshot</div>
+        </div>
+      </div>
+      <div class="fnd-content">
+        <div class="fnd-badge" id="fBadge"><div class="badge-dot"></div><span>The Person Behind the Work</span></div>
+        <blockquote class="fnd-quote" id="fQuote">The question I ask before starting any project is not 'what should this look like?' It's 'what should this make happen?' Those are very different questions, and which one you start with determines everything.</blockquote>
+        <p class="fnd-bio" id="fBio">I started Tungsten because I was frustrated by a false choice. On one side were creative agencies building beautiful things with no idea how to generate revenue from them. On the other were performance agencies running campaigns that worked — but slowly eroded the very brand trust that made those campaigns possible.<br><br><strong>Tungsten exists to close that gap.</strong> Every client we work with gets both — a brand built to be believed, and a digital system built to convert. Not one or the other.</p>
+        <div class="fnd-stats" id="fStats"><div><div class="fsv">40<sup>+</sup></div><div class="fsl">Brands Scaled</div></div><div><div class="fsv">3<sup>+</sup></div><div class="fsl">Countries</div></div><div><div class="fsv">98<sup>%</sup></div><div class="fsl">Client Retention</div></div></div>
+        <div class="fnd-ctas" id="fCtas"><a href="#s7" class="btn-ink">Start a Conversation →</a><a href="#s3" class="btn-tl">See the Work</a></div>
+      </div>
+    </section>
+
+    <!-- S6 TESTIMONIALS -->
+    <section class="panel-testimonials" id="s6" data-sec="6">
+      <div style="margin-bottom:64px"><div class="pe reveal" style="color:rgba(255,255,255,.22)">In Their Own Words</div><h2 class="pt reveal d1" style="color:var(--white);margin-top:16px">Client<br><em>Voices.</em></h2></div>
+      <div class="test-tape">
+        <div class="test-pane reveal"><div class="test-pane-num">01</div><div class="test-stars"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span></div><p class="test-body">"We came to Tungsten with a website that looked outdated and a social presence that wasn't generating any serious inquiries. Within three months of the redesign going live, we had our first international client reach out through the website directly — something that had never happened before. They don't just build things. They build things that work."</p><div class="test-attr"><div class="test-name">Rahul K.</div><div class="test-role">Founder · Overseas Education Consultancy</div></div></div>
+        <div class="test-pane reveal d1"><div class="test-pane-num">02</div><div class="test-stars"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span></div><p class="test-body">"Sathwik and the Tungsten team understood our market before we even finished explaining it. The rebrand gave us a look and feel that finally matched the quality of our service — and the website they built has completely changed the quality of inbound inquiry we receive. We're having conversations with a different caliber of client now."</p><div class="test-attr"><div class="test-name">Meera S.</div><div class="test-role">MD · AutoPrime Dealerships</div></div></div>
+        <div class="test-pane reveal d2"><div class="test-pane-num">03</div><div class="test-stars"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span></div><p class="test-body">"I was skeptical about working with an agency remotely, especially for something as important as our brand identity. What changed my mind was how clearly Tungsten communicated at every stage — and how deeply they understood that a brand isn't just a logo, it's the first impression a prospect has of your business before they ever speak to you."</p><div class="test-attr"><div class="test-name">Arjun P.</div><div class="test-role">Owner · Studio Aperture Photography</div></div></div>
+      </div>
+    </section>
+
+    <!-- S7 CTA -->
+    <section class="panel-cta" id="s7" data-sec="6">
+      <div class="cta-rt"></div>
+      <div class="cta-ey reveal">Let's Begin</div>
+      <h2 class="cta-hl reveal d1">If Your Digital Presence<br>Isn't Driving Business —<br><span class="gu">Let's <em>Change That.</em></span></h2>
+      <div class="cta-bot reveal d2">
+        <p class="cta-sub">Book a free 30-minute strategy call. No pitch decks, no hard sell, no homework required. Just an honest conversation about where your brand is, where it needs to go, and whether Tungsten is the right team to get you there.</p>
+        <div class="cta-acts"><a href="#" class="btn-ink">Book Your Strategy Call</a><p class="cta-re">No commitment · 24hr response · International welcome</p></div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <div><div class="fl-brand">Tungsten Media</div><div class="fl-rule"></div><p class="fl-desc">A full-service digital agency building brands that perform nationally and internationally.</p></div>
+      <div class="fc"><h5>Company</h5><ul><li><a href="#">About Us</a></li><li><a href="#">Our Work</a></li><li><a href="#">The Founder</a></li></ul></div>
+      <div class="fc"><h5>Services</h5><ul><li><a href="#">Web Design</a></li><li><a href="#">Digital Marketing</a></li><li><a href="#">eCommerce</a></li><li><a href="#">Brand Identity</a></li></ul></div>
+      <div class="fc"><h5>Contact</h5><ul><li><a href="#">Book a Call</a></li><li><a href="mailto:hello@tungstenmedia.net">hello@tungstenmedia.net</a></li><li><a href="#">Instagram</a></li><li><a href="#">LinkedIn</a></li></ul></div>
+    </footer>
+    <div class="footer-bot"><p>© 2026 <span class="g">Tungsten Media</span>. All rights reserved.</p><p>Privacy Policy · Terms of Service</p></div>
+
+  </main>
+</div>
+
+<script>
+/* LIVE CLOCK */
+function tick(){
+  const now=new Date();
+  const h=String(now.getHours()).padStart(2,'0');
+  const m=String(now.getMinutes()).padStart(2,'0');
+  const s=String(now.getSeconds()).padStart(2,'0');
+  const el=document.getElementById('spineClock');
+  if(el) el.textContent=`${h}:${m}:${s}`;
+}
+setInterval(tick,1000);tick();
+
+/* SCROLL REVEALS */
+const ro=new IntersectionObserver(en=>en.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible')}),{threshold:.1});
+document.querySelectorAll('.reveal').forEach(el=>ro.observe(el));
+
+/* SPINE PROGRESS */
+const dots=document.querySelectorAll('.prog-dot');
+const so=new IntersectionObserver(en=>en.forEach(e=>{if(e.isIntersecting){dots.forEach(d=>d.classList.remove('active'));const d=dots[+e.target.dataset.sec];if(d)d.classList.add('active')}}),{threshold:.35});
+document.querySelectorAll('[data-sec]').forEach(s=>so.observe(s));
+
+/* SPINE SMOOTH SCROLL */
+document.querySelectorAll('.spine-nav a,.spine-cta').forEach(a=>{
+  a.addEventListener('click',e=>{const h=a.getAttribute('href');if(h&&h.startsWith('#')){e.preventDefault();const t=document.querySelector(h);if(t)t.scrollIntoView({behavior:'smooth'})}});
+});
+
+/* CAROUSEL */
+const track=document.getElementById('carTrack');
+const slides=track.querySelectorAll('.car-slide');
+let cur2=0;
+document.getElementById('carTot').textContent=slides.length;
+function goTo(n){
+  cur2=(n+slides.length)%slides.length;
+  track.style.transform=`translateX(-${cur2*(slides[0].offsetWidth+24)}px)`;
+  document.getElementById('carCur').textContent=cur2+1;
+  document.querySelectorAll('.c-dot').forEach((d,i)=>d.classList.toggle('active',i===cur2));
+}
+document.getElementById('carNext').onclick=()=>goTo(cur2+1);
+document.getElementById('carPrev').onclick=()=>goTo(cur2-1);
+document.querySelectorAll('.c-dot').forEach((d,i)=>d.addEventListener('click',()=>goTo(i)));
+window.addEventListener('resize',()=>goTo(cur2));
+
+/* SVG ROADMAP */
+const roadWrap=document.getElementById('roadWrap');
+const roadFillPath=document.getElementById('roadFill');
+const roadNodes=document.querySelectorAll('.road-node-g');
+const roadLabels=document.querySelectorAll('.road-label');
+// measure path length and set dasharray/offset
+function initRoadPath(){
+  const len=roadFillPath.getTotalLength();
+  roadFillPath.style.strokeDasharray=len;
+  roadFillPath.style.strokeDashoffset=len;
+  roadFillPath.style.transition='none';
+}
+function animateRoad(){
+  const len=roadFillPath.getTotalLength();
+  roadFillPath.style.strokeDasharray=len;
+  roadFillPath.style.strokeDashoffset=len;
+  roadFillPath.style.transition='stroke-dashoffset 2s ease .2s';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{roadFillPath.style.strokeDashoffset='0'}));
+  roadNodes.forEach((n,i)=>setTimeout(()=>n.classList.add('go'),300+i*280));
+  roadLabels.forEach((l,i)=>setTimeout(()=>l.classList.add('go'),400+i*280));
+}
+window.addEventListener('load',initRoadPath);
+new IntersectionObserver(en=>{if(en[0].isIntersecting){animateRoad();ro.unobserve(en[0].target)}},{threshold:.3}).observe(roadWrap);
+
+/* FOUNDER PARALLAX on scroll */
+/* FOUNDER PARALLAX on scroll */
+const fndSection=document.getElementById('s5');
+const fndGrid=document.getElementById('fndGrid');
+const fndGlow=document.getElementById('fndGlow');
+const fndInitial=document.getElementById('fndInitial');
+window.addEventListener('scroll',()=>{
+  const r=fndSection.getBoundingClientRect();
+  const prog=(window.innerHeight-r.top)/(window.innerHeight+r.height);
+  const clamped=Math.max(0,Math.min(1,prog));
+  const offset=(clamped-.5)*60;
+  fndGrid.style.transform=`translateY(${offset*0.4}px)`;
+  fndGlow.style.transform=`translateY(${offset*0.6}px)`;
+  fndInitial.style.transform=`translateY(${offset*1.2}px)`;
+});
+
+/* FOUNDER ANIMATE IN */
+const fEls=['fName','fTitle','fBar','fPh','fBadge','fQuote','fBio','fStats','fCtas'].map(id=>document.getElementById(id));
+new IntersectionObserver(en=>{if(en[0].isIntersecting)fEls.forEach(el=>{if(el)el.classList.add('go')})},{threshold:.2}).observe(fndSection);
+</script>
+</body>
+</html>
